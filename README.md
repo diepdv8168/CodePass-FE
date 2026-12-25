@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CodePass Frontend
 
-## Getting Started
+Khung giao diện **Next.js (App Router) + React + TypeScript + Tailwind CSS** cho đồ án **CodePass** (tương ứng với Laravel REST API tại `../Code-Pass-Backend`).
 
-First, run the development server:
+## Khởi chạy nhanh
 
 ```bash
+cp .env.example .env.local
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mở `http://localhost:3000` (đảm bảo `Code-Pass-Backend` đang chạy tại `http://localhost:8000` và `CORS_ALLOWED_ORIGINS` có `http://localhost:3000`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Cấu trúc thư mục
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `src/types/`: TypeScript models khớp với Laravel Resources (`User`, `Course`, `Assignment`, `TestCase`, `Submission`, `SubmissionResult`, `CourseInvitation`, `ApiSuccessEnvelope`).
+- `src/lib/`: `api-client.ts` (tự gắn Bearer token và unwrap `TransformResponse`), `token.ts`, `format.ts`, `env.ts`, `cn.ts`.
+- `src/services/`: Dịch vụ gọi API theo từng phân hệ (`auth`, `course`, `assignment`, `submission`, `upload`).
+- `src/contexts/` & `src/hooks/`: `AuthProvider` và `useAuth()`.
+- `src/components/`: UI primitives (`button`, `input`, `badge`, `panel`, `feedback`) và layout shells (`AppShell`, `AuthShell`).
+- `src/app/`:
+  - `(auth)`: `/login`, `/register`, `/forgot-password`
+  - `(dashboard)`: `/dashboard`, `/courses`, `/courses/[id]`, `/assignments`, `/assignments/[id]`, `/submissions`, `/submissions/[id]`, `/profile`
 
-## Learn More
+## Agent Skills đã cài đặt (`.agents/skills/`)
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `frontend-design` (`anthropics/skills`) — thiết kế giao diện có chủ đích, tránh rập khuôn AI.
+- `impeccable` (`pbakaus/impeccable`) — quy chuẩn Operate-mode, typography, hierarchy, audit & polish.
+- `vercel-react-best-practices` (`vercel-labs/agent-skills`) — tối ưu React & Next.js.
+- `web-design-guidelines` (`vercel-labs/agent-skills`) — chuẩn UX, tương tác & accessibility.
