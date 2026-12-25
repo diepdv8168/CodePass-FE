@@ -5,29 +5,19 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   ArrowLeft,
-  CheckCircle2,
   Clock,
   Cpu,
-  ExternalLink,
-  Loader2,
-  Paperclip,
-  Pencil,
-  Play,
-  Plus,
-  RotateCcw,
   Search,
-  TerminalSquare,
-  Trash2,
-  Trophy,
-  Upload,
   Users,
-  X,
-  XCircle,
 } from "lucide-react";
+import { AssignmentCodeSandbox } from "@/components/features/assignments/assignment-code-sandbox";
+import { AssignmentLeaderboardPanel } from "@/components/features/assignments/assignment-leaderboard-panel";
+import { AssignmentProblemPanel } from "@/components/features/assignments/assignment-problem-panel";
+import { AssignmentSettingsTab } from "@/components/features/assignments/assignment-settings-tab";
+import { AssignmentTestCasesTab } from "@/components/features/assignments/assignment-testcases-tab";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { AlertBanner, EmptyState, Skeleton } from "@/components/ui/feedback";
-import { Input, Select, Textarea } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { Panel, PanelHeader, SegmentedTabs } from "@/components/ui/panel";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -669,344 +659,35 @@ export default function AssignmentDetailPage() {
     );
   }
 
-  const liveStatus = pollingStatus
-    ? formatSubmissionStatus(pollingStatus.overall_status)
-    : null;
-  const lineCount = Math.max(18, sourceCode.split("\n").length);
-
   const renderProblemPanel = () => (
-    <Panel>
-      <div className="p-5">
-        <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
-          Mô tả yêu cầu
-        </h2>
-        <div className="mt-2.5 max-w-[68ch] whitespace-pre-wrap text-sm leading-relaxed text-[var(--ink-primary)]">
-          {assignment.description}
-        </div>
-      </div>
-
-      <div className="border-t border-[var(--border-subtle)] p-5">
-        <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
-          Test case mẫu
-        </h3>
-        {!assignment.test_cases || assignment.test_cases.length === 0 ? (
-          <p className="mt-2 text-sm text-[var(--ink-secondary)]">
-            Bài tập này chưa có test case mẫu công khai.
-          </p>
-        ) : (
-          <div className="mt-3 space-y-3">
-            {assignment.test_cases.map((tc, index) => (
-              <div
-                key={tc.id}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-sunken)]/55 p-3 text-xs"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[var(--ink-primary)]">
-                    Ví dụ {index + 1}
-                    {!tc.is_sample ? " (Ẩn)" : ""}
-                  </span>
-                  <span className="font-mono tabular-nums text-[var(--ink-muted)]">
-                    {tc.score} điểm
-                  </span>
-                </div>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  <div className="min-w-0">
-                    <p className="mb-1 text-[11px] font-medium text-[var(--ink-secondary)]">
-                      Input
-                    </p>
-                    <pre className="overflow-x-auto rounded-md border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-2 font-mono text-xs">
-                      {tc.input ?? "(trống)"}
-                    </pre>
-                  </div>
-                  <div className="min-w-0">
-                    <p className="mb-1 text-[11px] font-medium text-[var(--ink-secondary)]">
-                      Expected Output
-                    </p>
-                    <pre className="overflow-x-auto rounded-md border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-2 font-mono text-xs">
-                      {tc.expected_output ?? "(trống)"}
-                    </pre>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </Panel>
+    <AssignmentProblemPanel assignment={assignment} />
   );
 
   const renderLeaderboardPanel = () => (
-    <Panel>
-      <form
-        onSubmit={handleFilterLeaderboard}
-        className="flex flex-wrap items-center gap-2 border-b border-[var(--border-subtle)] p-3.5"
-      >
-        <div className="relative flex-1 min-w-[140px]">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--ink-muted)]" />
-          <Input
-            value={lbQuery}
-            onChange={(e) => setLbQuery(e.target.value)}
-            placeholder="Tên / MSSV..."
-            className="h-8 pl-8 text-xs"
-          />
-        </div>
-        <Input
-          type="number"
-          min={1}
-          value={lbMaxRank}
-          onChange={(e) => setLbMaxRank(e.target.value)}
-          placeholder="Top N"
-          className="h-8 w-20 font-mono text-xs tabular-nums"
-        />
-        <Input
-          type="number"
-          min={0}
-          value={lbMinScore}
-          onChange={(e) => setLbMinScore(e.target.value)}
-          placeholder="Điểm >="
-          className="h-8 w-24 font-mono text-xs tabular-nums"
-        />
-        <Button type="submit" size="sm" variant="secondary" loading={loadingLb}>
-          Lọc
-        </Button>
-      </form>
-
-      {!leaderboard || leaderboard.leaderboard.length === 0 ? (
-        <div className="p-5">
-          <EmptyState
-            icon={<Trophy className="h-5 w-5" strokeWidth={1.75} />}
-            title="Chưa có dữ liệu xếp hạng"
-            description="Sinh viên có điểm cao nhất và nộp sớm nhất sẽ đứng đầu bảng."
-          />
-        </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-[var(--border-subtle)] bg-[var(--surface-sunken)]/60 font-medium text-[var(--ink-secondary)]">
-              <tr>
-                <th className="px-4 py-2.5">Hạng</th>
-                <th className="px-4 py-2.5">Sinh viên</th>
-                <th className="px-4 py-2.5 text-right">Điểm</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)]">
-              {leaderboard.leaderboard.map((row) => (
-                <tr key={row.user_id}>
-                  <td className="px-4 py-2.5 font-mono font-semibold tabular-nums">
-                    #{row.rank}
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <p className="font-medium text-[var(--ink-primary)]">
-                      {row.user?.name || "Sinh viên"}
-                    </p>
-                    <p className="font-mono text-[11px] text-[var(--ink-muted)]">
-                      {row.user?.student_id || "—"} · {row.submissions_count}{" "}
-                      lượt
-                    </p>
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-[var(--ink-primary)]">
-                    {row.max_score}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Panel>
+    <AssignmentLeaderboardPanel
+      leaderboard={leaderboard}
+      lbQuery={lbQuery}
+      lbMaxRank={lbMaxRank}
+      lbMinScore={lbMinScore}
+      loading={loadingLb}
+      onQueryChange={setLbQuery}
+      onMaxRankChange={setLbMaxRank}
+      onMinScoreChange={setLbMinScore}
+      onFilter={handleFilterLeaderboard}
+    />
   );
 
   const renderCodeSandbox = () => (
-    <div className="space-y-4">
-      <form
-        onSubmit={handleSubmitCode}
-        className="surface-code rounded-xl overflow-hidden"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-code)] bg-[var(--surface-code-chrome)] px-4 py-2.5">
-          <div className="flex items-center gap-2 text-xs font-medium text-[var(--ink-on-code)]">
-            <TerminalSquare
-              className="h-4 w-4 text-[var(--accent-solid)]"
-              strokeWidth={1.75}
-            />
-            <span className="font-mono">
-              {assignment.language_name || "Mã nguồn"}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => setSourceCode("")}
-              disabled={!sourceCode || submitting}
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Xóa code
-            </Button>
-            <Button type="submit" size="sm" loading={submitting}>
-              <Play className="h-3.5 w-3.5" strokeWidth={2} />
-              {isStaff ? "Chạy thử test case" : "Nộp bài chấm"}
-            </Button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-[2.75rem_1fr] bg-[var(--surface-code)]">
-          <div
-            aria-hidden="true"
-            className="select-none border-r border-[var(--border-subtle)] bg-[var(--surface-code-gutter)] py-3.5 pr-2.5 text-right font-mono text-xs leading-6 text-[var(--ink-code-muted)] tabular-nums"
-          >
-            {Array.from({ length: lineCount }, (_, i) => (
-              <div key={i + 1}>{i + 1}</div>
-            ))}
-          </div>
-          <textarea
-            rows={18}
-            required
-            spellCheck={false}
-            value={sourceCode}
-            onChange={(e) => setSourceCode(e.target.value)}
-            placeholder="// Nhập mã nguồn..."
-            className="w-full resize-y bg-[var(--surface-code)] px-3.5 py-3.5 font-mono text-xs leading-6 text-[var(--ink-on-code)] placeholder:text-[var(--ink-code-muted)]/75 focus:outline-none"
-          />
-        </div>
-
-        <div className="flex items-center justify-between border-t border-[var(--border-code)] bg-[var(--surface-code-chrome)] px-4 py-2 text-[11px] text-[var(--ink-code-muted)]">
-          <span>Judge0 Queue Worker tự động chấm sau khi nộp</span>
-          <span className="font-mono tabular-nums">
-            {sourceCode.length} ký tự ·{" "}
-            {sourceCode ? sourceCode.split("\n").length : 0} dòng
-          </span>
-        </div>
-      </form>
-
-      {pollingStatus && liveStatus ? (
-        <Panel>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-semibold text-[var(--ink-primary)]">
-                  Kết quả chấm tất cả Test Case
-                </p>
-                <Badge tone={liveStatus.tone}>{liveStatus.label}</Badge>
-              </div>
-              <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-                <span className="font-semibold text-[var(--status-success-fg)] tabular-nums">
-                  {pollingStatus.passed_count} đúng
-                </span>{" "}
-                ·{" "}
-                <span className="font-semibold text-[var(--status-danger-fg)] tabular-nums">
-                  {Math.max(
-                    0,
-                    pollingStatus.total_count - pollingStatus.passed_count
-                  )}{" "}
-                  sai
-                </span>{" "}
-                /{" "}
-                <span className="font-mono tabular-nums">
-                  {pollingStatus.total_count} test case
-                </span>{" "}
-                · Điểm:{" "}
-                <span className="font-mono font-semibold tabular-nums text-[var(--ink-primary)]">
-                  {pollingStatus.total_score}
-                </span>
-              </p>
-            </div>
-
-            <Link
-              href={`/submissions/${pollingStatus.submission_id}`}
-              className="text-xs font-medium text-[var(--accent-solid)] hover:underline"
-            >
-              Mở trang chi tiết
-            </Link>
-          </div>
-
-          {!pollingStatus.is_finished ? (
-            <div className="flex items-center gap-2.5 px-5 py-5 text-sm text-[var(--ink-secondary)]">
-              <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-solid)]" />
-              <span>
-                Hệ thống đang chấm toàn bộ {pollingStatus.total_count} test case
-                qua Judge0, kết quả sẽ hiển thị ngay khi hoàn tất...
-              </span>
-            </div>
-          ) : latestSubmission?.results &&
-            latestSubmission.results.length > 0 ? (
-            <div className="divide-y divide-[var(--border-subtle)]">
-              {latestSubmission.results.map((res, idx) => (
-                <div
-                  key={res.id}
-                  className={
-                    res.passed
-                      ? "bg-[var(--status-success-bg)]/45 px-5 py-3 text-xs"
-                      : "bg-[var(--status-danger-bg)]/45 px-5 py-3 text-xs"
-                  }
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {res.passed ? (
-                        <CheckCircle2
-                          className="h-4 w-4 shrink-0 text-[var(--status-success-fg)]"
-                          strokeWidth={2}
-                        />
-                      ) : (
-                        <XCircle
-                          className="h-4 w-4 shrink-0 text-[var(--status-danger-fg)]"
-                          strokeWidth={2}
-                        />
-                      )}
-                      <span className="font-semibold text-[var(--ink-primary)]">
-                        Test #{idx + 1}
-                      </span>
-                      <Badge tone="neutral">
-                        {res.test_case?.is_sample ? "Mẫu" : "Ẩn"}
-                      </Badge>
-                      <Badge tone={res.passed ? "success" : "danger"}>
-                        {res.passed
-                          ? `Đúng · ${res.status_description || "Accepted"}`
-                          : `Sai · ${res.status_description || "Failed"}`}
-                      </Badge>
-                    </div>
-
-                    <div className="flex items-center gap-3 font-mono tabular-nums text-[var(--ink-secondary)]">
-                      <span>{res.time ?? "—"} s</span>
-                      <span>{res.memory ?? "—"} KB</span>
-                      <span className="font-semibold text-[var(--ink-primary)]">
-                        +{res.score}đ
-                      </span>
-                    </div>
-                  </div>
-
-                  {res.compile_output || res.stderr || res.stdout ? (
-                    <div className="mt-2 space-y-1.5 pl-6">
-                      {res.compile_output ? (
-                        <pre className="overflow-x-auto rounded-md border border-[var(--status-danger-border)] bg-[var(--surface-raised)] p-2 font-mono text-[11px] text-[var(--status-danger-fg)]">
-                          {res.compile_output}
-                        </pre>
-                      ) : null}
-                      {res.stderr ? (
-                        <pre className="overflow-x-auto rounded-md border border-[var(--status-danger-border)] bg-[var(--surface-raised)] p-2 font-mono text-[11px] text-[var(--status-danger-fg)]">
-                          {res.stderr}
-                        </pre>
-                      ) : null}
-                      {res.stdout ? (
-                        <pre className="overflow-x-auto rounded-md border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-2 font-mono text-[11px] text-[var(--ink-primary)]">
-                          Output: {res.stdout}
-                        </pre>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="px-5 py-4 text-xs text-[var(--ink-secondary)]">
-              Không nhận được chi tiết từng test case từ Judge0 (có thể Judge0
-              Sandbox chưa bật hoặc gặp lỗi kết nối).
-            </div>
-          )}
-        </Panel>
-      ) : null}
-    </div>
+    <AssignmentCodeSandbox
+      assignment={assignment}
+      isStaff={isStaff}
+      sourceCode={sourceCode}
+      submitting={submitting}
+      pollingStatus={pollingStatus}
+      latestSubmission={latestSubmission}
+      onSourceCodeChange={setSourceCode}
+      onSubmit={handleSubmitCode}
+    />
   );
 
   return (
@@ -1366,165 +1047,26 @@ export default function AssignmentDetailPage() {
           ) : null}
 
           {staffTab === "testcases" ? (
-            <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-              <div className="lg:col-span-5">
-                <Panel>
-                  <PanelHeader
-                    title={
-                      editingTcId
-                        ? "Chỉnh sửa Test Case"
-                        : "Thêm Test Case mới"
-                    }
-                    description={
-                      loadingTcDetail
-                        ? "Đang đồng bộ dữ liệu mới nhất từ máy chủ..."
-                        : undefined
-                    }
-                    actions={
-                      editingTcId ? (
-                        <button
-                          type="button"
-                          onClick={() => resetTcForm()}
-                          aria-label="Đóng chỉnh sửa test case"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ink-secondary)] hover:bg-[var(--surface-sunken)] hover:text-[var(--ink-primary)] transition-colors cursor-pointer"
-                        >
-                          <X className="h-4 w-4" strokeWidth={1.75} />
-                        </button>
-                      ) : null
-                    }
-                  />
-                  <form onSubmit={handleSaveTestCase} className="space-y-3 p-4">
-                    <div>
-                      <label className="block text-xs font-medium text-[var(--ink-primary)]">
-                        Input (stdin)
-                      </label>
-                      <Textarea
-                        required
-                        rows={3}
-                        value={tcInput}
-                        onChange={(e) => setTcInput(e.target.value)}
-                        placeholder="3 5"
-                        className="mt-1 font-mono text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-[var(--ink-primary)]">
-                        Expected Output (stdout)
-                      </label>
-                      <Textarea
-                        required
-                        rows={3}
-                        value={tcExpected}
-                        onChange={(e) => setTcExpected(e.target.value)}
-                        placeholder="8"
-                        className="mt-1 font-mono text-xs"
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-medium text-[var(--ink-primary)]">
-                          Điểm
-                        </label>
-                        <Input
-                          type="number"
-                          min={1}
-                          required
-                          value={tcScore}
-                          onChange={(e) => setTcScore(e.target.value)}
-                          className="mt-1 font-mono text-xs tabular-nums"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-[var(--ink-primary)]">
-                          Thứ tự
-                        </label>
-                        <Input
-                          type="number"
-                          min={1}
-                          value={tcOrder}
-                          onChange={(e) => setTcOrder(e.target.value)}
-                          className="mt-1 font-mono text-xs tabular-nums"
-                        />
-                      </div>
-                    </div>
-                    <label className="flex items-center gap-2 text-xs text-[var(--ink-primary)] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={tcIsSample}
-                        onChange={(e) => setTcIsSample(e.target.checked)}
-                        className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent-solid)]"
-                      />
-                      <span>Hiển thị công khai làm Test mẫu cho sinh viên</span>
-                    </label>
-                    <Button type="submit" size="sm" loading={savingTc}>
-                      <Plus className="h-3.5 w-3.5" />
-                      {editingTcId ? "Cập nhật Test Case" : "Thêm Test Case"}
-                    </Button>
-                  </form>
-                </Panel>
-              </div>
-
-              <div className="lg:col-span-7">
-                <Panel>
-                  <PanelHeader
-                    title="Danh sách Test Cases"
-                    description={`Tổng ${testCases.length} test case (tổng điểm: ${testCases.reduce((s, t) => s + t.score, 0)})`}
-                  />
-                  {testCases.length === 0 ? (
-                    <p className="p-5 text-sm text-[var(--ink-secondary)]">
-                      Chưa có test case nào. Sinh viên chỉ nộp được bài khi có ít
-                      nhất 1 test case.
-                    </p>
-                  ) : (
-                    <div className="divide-y divide-[var(--border-subtle)]">
-                      {testCases.map((tc) => (
-                        <div key={tc.id} className="space-y-2 p-4 text-xs">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono font-semibold text-[var(--ink-primary)]">
-                                #{tc.order}
-                              </span>
-                              <Badge tone={tc.is_sample ? "accent" : "neutral"}>
-                                {tc.is_sample ? "Mẫu" : "Ẩn"}
-                              </Badge>
-                              <span className="font-mono tabular-nums text-[var(--ink-secondary)]">
-                                {tc.score} điểm
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => startEditTc(tc)}
-                                aria-label={`Sửa test case ${tc.order}`}
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => handleDeleteTestCase(tc)}
-                                aria-label={`Xóa test case ${tc.order}`}
-                              >
-                                <Trash2 className="h-3.5 w-3.5 text-[var(--status-danger-fg)]" />
-                              </Button>
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <pre className="overflow-x-auto rounded border border-[var(--border-subtle)] bg-[var(--surface-sunken)]/60 p-2 font-mono">
-                              {tc.input}
-                            </pre>
-                            <pre className="overflow-x-auto rounded border border-[var(--border-subtle)] bg-[var(--surface-sunken)]/60 p-2 font-mono">
-                              {tc.expected_output}
-                            </pre>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </Panel>
-              </div>
-            </div>
+            <AssignmentTestCasesTab
+              testCases={testCases}
+              editingTcId={editingTcId}
+              tcInput={tcInput}
+              tcExpected={tcExpected}
+              tcScore={tcScore}
+              tcOrder={tcOrder}
+              tcIsSample={tcIsSample}
+              savingTc={savingTc}
+              loadingTcDetail={loadingTcDetail}
+              onInputChange={setTcInput}
+              onExpectedChange={setTcExpected}
+              onScoreChange={setTcScore}
+              onOrderChange={setTcOrder}
+              onSampleChange={setTcIsSample}
+              onSave={handleSaveTestCase}
+              onReset={() => resetTcForm()}
+              onEdit={startEditTc}
+              onDelete={handleDeleteTestCase}
+            />
           ) : null}
 
           {staffTab === "problem" ? renderProblemPanel() : null}
@@ -1534,249 +1076,39 @@ export default function AssignmentDetailPage() {
           {staffTab === "sandbox" ? renderCodeSandbox() : null}
 
           {staffTab === "settings" ? (
-            <Panel>
-              <PanelHeader title="Cập nhật bài tập" />
-              <form onSubmit={handleSaveSettings} className="space-y-4 p-5">
-                <div>
-                  <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                    Tiêu đề
-                  </label>
-                  <Input
-                    required
-                    value={editTitle}
-                    onChange={(e) => setEditTitle(e.target.value)}
-                    className="mt-1.5"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                    Mô tả đề bài
-                  </label>
-                  <Textarea
-                    required
-                    rows={4}
-                    value={editDescription}
-                    onChange={(e) => setEditDescription(e.target.value)}
-                    className="mt-1.5"
-                  />
-                </div>
-
-                <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sunken)]/35 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="flex items-center gap-1.5 text-sm font-medium text-[var(--ink-primary)]">
-                        <Paperclip className="h-4 w-4 text-[var(--ink-secondary)]" />
-                        <span>Tài liệu đính kèm</span>
-                      </p>
-                      <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-                        Tối đa 10 tệp/lần (ảnh, PDF, TXT, ZIP — mỗi tệp ≤ 5MB).
-                      </p>
-                    </div>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--surface-sunken)]">
-                      {uploadingFiles ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Upload className="h-3.5 w-3.5" />
-                      )}
-                      <span>{uploadingFiles ? "Đang tải..." : "Tải nhiều tệp"}</span>
-                      <input
-                        type="file"
-                        multiple
-                        accept=".jpeg,.jpg,.png,.gif,.webp,.svg,.pdf,.txt,.zip"
-                        disabled={uploadingFiles}
-                        onChange={(e) => void handleUploadAttachments(e)}
-                        className="sr-only"
-                      />
-                    </label>
-                  </div>
-
-                  {uploadedAttachments.length > 0 ? (
-                    <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-[var(--ink-secondary)]">
-                          Đã tải lên ({uploadedAttachments.length} tệp)
-                        </span>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          onClick={() =>
-                            handleInsertAttachments(uploadedAttachments)
-                          }
-                        >
-                          Chèn tất cả vào mô tả
-                        </Button>
-                      </div>
-                      <ul className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-raised)]">
-                        {uploadedAttachments.map((file) => (
-                          <li
-                            key={`${file.path}-${file.url}`}
-                            className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
-                          >
-                            <a
-                              href={file.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex min-w-0 items-center gap-1.5 font-medium text-[var(--accent-solid)] hover:underline"
-                            >
-                              <span className="truncate">{file.original_name}</span>
-                              <ExternalLink className="h-3 w-3 shrink-0" />
-                            </a>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="font-mono text-[11px] tabular-nums text-[var(--ink-muted)]">
-                                {Math.max(1, Math.round(file.size / 1024))} KB
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleInsertAttachments([file])}
-                                className="font-medium text-[var(--ink-primary)] hover:text-[var(--accent-solid)] cursor-pointer"
-                              >
-                                Chèn vào mô tả
-                              </button>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                      Ngôn ngữ chấm
-                    </label>
-                    <Select
-                      value={editLangId}
-                      onChange={(e) => setEditLangId(e.target.value)}
-                      className="mt-1.5"
-                    >
-                      {languages.map((l) => (
-                        <option key={l.id} value={l.id}>
-                          {l.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                      Trạng thái
-                    </label>
-                    <Select
-                      value={editStatus}
-                      onChange={(e) =>
-                        setEditStatus(e.target.value as AssignmentStatus)
-                      }
-                      className="mt-1.5"
-                    >
-                      <option value="published">Đã phát hành</option>
-                      <option value="draft">Bản nháp</option>
-                      <option value="closed">Đã đóng</option>
-                    </Select>
-                  </div>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                      Bắt đầu mở
-                    </label>
-                    <Input
-                      type="datetime-local"
-                      required
-                      value={editStartTime}
-                      onChange={(e) => setEditStartTime(e.target.value)}
-                      className="mt-1.5"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                      Hạn nộp
-                    </label>
-                    <Input
-                      type="datetime-local"
-                      required
-                      value={editEndTime}
-                      onChange={(e) => setEditEndTime(e.target.value)}
-                      className="mt-1.5"
-                    />
-                  </div>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-4">
-                  <div>
-                    <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                      Điểm tối đa
-                    </label>
-                    <Input
-                      type="number"
-                      min={1}
-                      value={editMaxScore}
-                      onChange={(e) => setEditMaxScore(e.target.value)}
-                      className="mt-1.5 font-mono tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                      Lượt nộp tối đa
-                    </label>
-                    <Input
-                      type="number"
-                      min={1}
-                      value={editMaxSubs}
-                      onChange={(e) => setEditMaxSubs(e.target.value)}
-                      placeholder="Không giới hạn"
-                      className="mt-1.5 font-mono tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                      Time limit (ms)
-                    </label>
-                    <Input
-                      type="number"
-                      min={100}
-                      value={editTimeLimit}
-                      onChange={(e) => setEditTimeLimit(e.target.value)}
-                      className="mt-1.5 font-mono tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                      Memory limit (KB)
-                    </label>
-                    <Input
-                      type="number"
-                      min={1024}
-                      value={editMemoryLimit}
-                      onChange={(e) => setEditMemoryLimit(e.target.value)}
-                      className="mt-1.5 font-mono tabular-nums"
-                    />
-                  </div>
-                </div>
-                <label className="flex items-center gap-2 text-sm text-[var(--ink-primary)] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={editPlagiarism}
-                    onChange={(e) => setEditPlagiarism(e.target.checked)}
-                    className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent-solid)]"
-                  />
-                  <span>Bật kiểm tra tương đồng mã nguồn</span>
-                </label>
-
-                <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
-                  <Button
-                    type="button"
-                    variant="danger"
-                    loading={deletingAssignment}
-                    onClick={handleDeleteAssignment}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    Xóa mềm bài tập
-                  </Button>
-                  <Button type="submit" loading={savingSettings}>
-                    Lưu cập nhật
-                  </Button>
-                </div>
-              </form>
-            </Panel>
+            <AssignmentSettingsTab
+              languages={languages}
+              editTitle={editTitle}
+              editDescription={editDescription}
+              editLangId={editLangId}
+              editMaxScore={editMaxScore}
+              editTimeLimit={editTimeLimit}
+              editMemoryLimit={editMemoryLimit}
+              editMaxSubs={editMaxSubs}
+              editStartTime={editStartTime}
+              editEndTime={editEndTime}
+              editStatus={editStatus}
+              editPlagiarism={editPlagiarism}
+              uploadingFiles={uploadingFiles}
+              uploadedAttachments={uploadedAttachments}
+              savingSettings={savingSettings}
+              deletingAssignment={deletingAssignment}
+              onTitleChange={setEditTitle}
+              onDescriptionChange={setEditDescription}
+              onLangIdChange={setEditLangId}
+              onMaxScoreChange={setEditMaxScore}
+              onTimeLimitChange={setEditTimeLimit}
+              onMemoryLimitChange={setEditMemoryLimit}
+              onMaxSubsChange={setEditMaxSubs}
+              onStartTimeChange={setEditStartTime}
+              onEndTimeChange={setEditEndTime}
+              onStatusChange={setEditStatus}
+              onPlagiarismChange={setEditPlagiarism}
+              onUploadAttachments={(e) => void handleUploadAttachments(e)}
+              onInsertAttachments={handleInsertAttachments}
+              onSave={handleSaveSettings}
+              onDelete={handleDeleteAssignment}
+            />
           ) : null}
         </div>
       ) : (

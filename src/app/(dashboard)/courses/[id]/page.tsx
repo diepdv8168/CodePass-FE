@@ -6,18 +6,17 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   FileCheck2,
-  KeyRound,
   Plus,
-  Search,
-  Trash2,
-  Trophy,
   UserMinus,
   Users,
 } from "lucide-react";
+import { CourseInvitationsTab } from "@/components/features/courses/course-invitations-tab";
+import { CourseLeaderboardTab } from "@/components/features/courses/course-leaderboard-tab";
+import { CourseSettingsTab } from "@/components/features/courses/course-settings-tab";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertBanner, EmptyState, Skeleton } from "@/components/ui/feedback";
-import { Input, Select, Textarea } from "@/components/ui/input";
+import { Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Panel, PanelHeader, SegmentedTabs } from "@/components/ui/panel";
 import { useAuth } from "@/hooks/use-auth";
@@ -26,7 +25,6 @@ import {
   formatCourseStatus,
   formatDateTime,
   formatSubmissionStatus,
-  SEMESTER_OPTIONS,
   toApiDateTime,
 } from "@/lib/format";
 import { adminService } from "@/services/admin.service";
@@ -630,114 +628,17 @@ export default function CourseDetailPage() {
       ) : null}
 
       {activeTab === "leaderboard" ? (
-        <Panel>
-          <PanelHeader
-            title="Bảng xếp hạng khóa học"
-            description={
-              leaderboard
-                ? `Tổng hợp điểm cao nhất của ${leaderboard.course.assignments_count} bài tập (tối đa ${leaderboard.course.max_total_score} điểm).`
-                : "Xếp hạng sinh viên theo tổng điểm đạt được."
-            }
-          />
-          <div className="border-b border-[var(--border-subtle)] px-5 py-3">
-            <form
-              onSubmit={handleSearchLeaderboard}
-              className="flex flex-col gap-2 sm:flex-row sm:items-center"
-            >
-              <div className="relative flex-1 max-w-xs">
-                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--ink-muted)]" />
-                <Input
-                  value={lbQuery}
-                  onChange={(e) => setLbQuery(e.target.value)}
-                  placeholder="Tên / MSSV..."
-                  className="pl-9"
-                />
-              </div>
-              <Input
-                type="number"
-                min={1}
-                value={lbMaxRank}
-                onChange={(e) => setLbMaxRank(e.target.value)}
-                placeholder="Top N"
-                className="sm:w-32 font-mono tabular-nums"
-              />
-              <Input
-                type="number"
-                min={0}
-                value={lbMinScore}
-                onChange={(e) => setLbMinScore(e.target.value)}
-                placeholder="Điểm >="
-                className="sm:w-32 font-mono tabular-nums"
-              />
-              <Button type="submit" variant="secondary" loading={loadingLb}>
-                Lọc
-              </Button>
-            </form>
-          </div>
-
-          {!leaderboard || leaderboard.leaderboard.length === 0 ? (
-            <div className="p-6">
-              <EmptyState
-                icon={<Trophy className="h-5 w-5" strokeWidth={1.75} />}
-                title="Chưa có dữ liệu xếp hạng"
-                description="Bảng xếp hạng sẽ tự động cập nhật khi sinh viên nộp bài và được chấm điểm."
-              />
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full table-fixed text-left text-sm">
-                <thead className="border-b border-[var(--border-subtle)] bg-[var(--surface-sunken)]/60 text-xs font-medium text-[var(--ink-secondary)]">
-                  <tr>
-                    <th className="w-20 px-5 py-3">Hạng</th>
-                    <th className="px-5 py-3">Sinh viên</th>
-                    <th className="w-32 px-5 py-3">MSSV</th>
-                    <th className="w-28 px-5 py-3 text-right">Bài đã làm</th>
-                    <th className="w-24 px-5 py-3 text-right">Lượt nộp</th>
-                    <th className="w-28 px-5 py-3 text-right">Tổng điểm</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {leaderboard.leaderboard.map((row) => (
-                    <tr
-                      key={row.user_id}
-                      className="hover:bg-[var(--surface-sunken)]/45 transition-colors"
-                    >
-                      <td className="px-5 py-3 align-middle whitespace-nowrap font-mono text-xs font-semibold tabular-nums">
-                        <Badge
-                          tone={
-                            row.rank === 1
-                              ? "warning"
-                              : row.rank <= 3
-                                ? "accent"
-                                : "neutral"
-                          }
-                        >
-                          #{row.rank}
-                        </Badge>
-                      </td>
-                      <td className="px-5 py-3 align-middle truncate font-medium text-[var(--ink-primary)]">
-                        {row.user?.name || "Sinh viên"}
-                      </td>
-                      <td className="px-5 py-3 align-middle whitespace-nowrap font-mono text-xs text-[var(--ink-secondary)]">
-                        {row.user?.student_id || "—"}
-                      </td>
-                      <td className="px-5 py-3 align-middle text-right whitespace-nowrap font-mono text-xs tabular-nums">
-                        {row.assignments_completed}/
-                        {leaderboard.course.assignments_count}
-                      </td>
-                      <td className="px-5 py-3 align-middle text-right whitespace-nowrap font-mono text-xs tabular-nums text-[var(--ink-secondary)]">
-                        {row.total_submissions}
-                      </td>
-                      <td className="px-5 py-3 align-middle text-right whitespace-nowrap font-mono text-sm font-semibold tabular-nums text-[var(--ink-primary)]">
-                        {row.total_score}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Panel>
+        <CourseLeaderboardTab
+          leaderboard={leaderboard}
+          lbQuery={lbQuery}
+          lbMaxRank={lbMaxRank}
+          lbMinScore={lbMinScore}
+          loading={loadingLb}
+          onQueryChange={setLbQuery}
+          onMaxRankChange={setLbMaxRank}
+          onMinScoreChange={setLbMinScore}
+          onSearch={handleSearchLeaderboard}
+        />
       ) : null}
 
       {activeTab === "students" ? (
@@ -792,213 +693,39 @@ export default function CourseDetailPage() {
       ) : null}
 
       {activeTab === "invitations" && isStaff ? (
-        <Panel>
-          <PanelHeader
-            title="Mã mời tham gia lớp"
-            description="Có thể giới hạn số lượt dùng tối đa và thời hạn hết hiệu lực."
-          />
-          <form
-            onSubmit={handleGenerateInvite}
-            className="flex flex-col gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-sunken)]/40 px-5 py-4 sm:flex-row sm:items-end"
-          >
-            <div className="sm:w-44">
-              <label className="block text-xs font-medium text-[var(--ink-secondary)]">
-                Số lượt tối đa (tùy chọn)
-              </label>
-              <Input
-                type="number"
-                min={1}
-                value={invMaxUses}
-                onChange={(e) => setInvMaxUses(e.target.value)}
-                placeholder="Không giới hạn"
-                className="mt-1 font-mono tabular-nums"
-              />
-            </div>
-            <div className="sm:w-56">
-              <label className="block text-xs font-medium text-[var(--ink-secondary)]">
-                Hết hạn vào (tùy chọn)
-              </label>
-              <Input
-                type="datetime-local"
-                value={invExpiresAt}
-                onChange={(e) => setInvExpiresAt(e.target.value)}
-                className="mt-1"
-              />
-            </div>
-            <Button type="submit" loading={generating}>
-              <Plus className="h-4 w-4" strokeWidth={1.75} />
-              Phát hành mã mời
-            </Button>
-          </form>
-
-          {invitations.length === 0 ? (
-            <div className="p-6">
-              <EmptyState
-                icon={<KeyRound className="h-5 w-5" strokeWidth={1.75} />}
-                title="Chưa có mã mời nào"
-                description="Điền tùy chọn (nếu cần) rồi nhấn Phát hành mã mời."
-              />
-            </div>
-          ) : (
-            <div className="divide-y divide-[var(--border-subtle)]">
-              {invitations.map((inv) => (
-                <div
-                  key={inv.id}
-                  className="flex items-center justify-between gap-4 px-5 py-3 text-sm"
-                >
-                  <div>
-                    <p className="font-mono text-sm font-semibold tracking-wider text-[var(--ink-primary)]">
-                      {inv.code}
-                    </p>
-                    <p className="text-xs text-[var(--ink-secondary)]">
-                      Đã dùng:{" "}
-                      <span className="font-mono tabular-nums">
-                        {inv.uses_count}
-                        {inv.max_uses ? `/${inv.max_uses}` : ""}
-                      </span>
-                      {inv.expires_at
-                        ? ` · Hết hạn: ${formatDateTime(inv.expires_at)}`
-                        : ""}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Badge tone={inv.is_valid ? "success" : "neutral"}>
-                      {inv.is_valid ? "Còn hiệu lực" : "Đã khóa / Hết hạn"}
-                    </Badge>
-                    {inv.is_active ? (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => handleDeactivateInvite(inv.id)}
-                      >
-                        Vô hiệu hóa
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
+        <CourseInvitationsTab
+          invitations={invitations}
+          invMaxUses={invMaxUses}
+          invExpiresAt={invExpiresAt}
+          generating={generating}
+          onMaxUsesChange={setInvMaxUses}
+          onExpiresAtChange={setInvExpiresAt}
+          onGenerate={handleGenerateInvite}
+          onDeactivate={handleDeactivateInvite}
+        />
       ) : null}
 
       {activeTab === "settings" && isStaff ? (
-        <Panel>
-          <PanelHeader
-            title="Cài đặt khóa học"
-            description="Cập nhật thông tin lớp học phần hoặc chuyển vào thùng rác."
-          />
-          <form onSubmit={handleSaveSettings} className="space-y-4 p-5">
-            <div className="grid gap-4 sm:grid-cols-12">
-              <div className="sm:col-span-8">
-                <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                  Tên khóa học
-                </label>
-                <Input
-                  required
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  className="mt-1.5"
-                />
-              </div>
-              <div className="sm:col-span-4">
-                <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                  Mã khóa học
-                </label>
-                <Input
-                  required
-                  maxLength={20}
-                  value={editCode}
-                  onChange={(e) => setEditCode(e.target.value)}
-                  className="mt-1.5 font-mono uppercase"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-12">
-              <div className={isAdmin ? "sm:col-span-4" : "sm:col-span-6"}>
-                <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                  Học kỳ
-                </label>
-                <Select
-                  required
-                  value={editSemester}
-                  onChange={(e) => setEditSemester(e.target.value)}
-                  className="mt-1.5"
-                >
-                  {editSemester &&
-                  !SEMESTER_OPTIONS.some((o) => o.value === editSemester) ? (
-                    <option value={editSemester}>{editSemester}</option>
-                  ) : null}
-                  {SEMESTER_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div className={isAdmin ? "sm:col-span-3" : "sm:col-span-6"}>
-                <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                  Trạng thái
-                </label>
-                <Select
-                  value={editStatus}
-                  onChange={(e) => setEditStatus(e.target.value)}
-                  className="mt-1.5"
-                >
-                  <option value="active">Đang mở</option>
-                  <option value="archived">Lưu trữ</option>
-                </Select>
-              </div>
-              {isAdmin ? (
-                <div className="sm:col-span-5">
-                  <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                    Giảng viên phụ trách
-                  </label>
-                  <Select
-                    value={editLecturerId}
-                    onChange={(e) => setEditLecturerId(e.target.value)}
-                    className="mt-1.5"
-                  >
-                    <option value="">Giữ nguyên giảng viên hiện tại</option>
-                    {lecturers.map((lec) => (
-                      <option key={lec.id} value={lec.id}>
-                        {lec.name} ({lec.email})
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              ) : null}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                Mô tả
-              </label>
-              <Textarea
-                rows={3}
-                value={editDescription}
-                onChange={(e) => setEditDescription(e.target.value)}
-                className="mt-1.5"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
-              <Button
-                type="button"
-                variant="danger"
-                loading={deleting}
-                onClick={handleDeleteCourse}
-              >
-                <Trash2 className="h-4 w-4" strokeWidth={1.75} />
-                Chuyển vào thùng rác
-              </Button>
-              <Button type="submit" loading={savingSettings}>
-                Lưu thay đổi
-              </Button>
-            </div>
-          </form>
-        </Panel>
+        <CourseSettingsTab
+          isAdmin={isAdmin}
+          lecturers={lecturers}
+          editName={editName}
+          editCode={editCode}
+          editSemester={editSemester}
+          editStatus={editStatus}
+          editDescription={editDescription}
+          editLecturerId={editLecturerId}
+          saving={savingSettings}
+          deleting={deleting}
+          onNameChange={setEditName}
+          onCodeChange={setEditCode}
+          onSemesterChange={setEditSemester}
+          onStatusChange={setEditStatus}
+          onDescriptionChange={setEditDescription}
+          onLecturerIdChange={setEditLecturerId}
+          onSave={handleSaveSettings}
+          onDelete={handleDeleteCourse}
+        />
       ) : null}
     </div>
   );

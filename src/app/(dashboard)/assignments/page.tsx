@@ -13,14 +13,17 @@ import {
   RotateCcw,
   Search,
   Trash2,
-  X,
 } from "lucide-react";
+import {
+  AssignmentCreateForm,
+  type AssignmentCreateValues,
+} from "@/components/features/assignments/assignment-create-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertBanner, EmptyState, Skeleton } from "@/components/ui/feedback";
-import { Input, Select, Textarea } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import { Panel, PanelHeader, SegmentedTabs } from "@/components/ui/panel";
+import { Panel, SegmentedTabs } from "@/components/ui/panel";
 import { useAuth } from "@/hooks/use-auth";
 import {
   FALLBACK_JUDGE0_LANGUAGES,
@@ -109,20 +112,20 @@ export default function AssignmentsPage() {
 
   // Create form
   const [showCreate, setShowCreate] = useState(false);
-  const [courseId, setCourseId] = useState("");
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [languageId, setLanguageId] = useState(
-    String(FALLBACK_JUDGE0_LANGUAGES[0].id)
-  );
-  const [maxScore, setMaxScore] = useState("100");
-  const [timeLimit, setTimeLimit] = useState("2000");
-  const [memoryLimit, setMemoryLimit] = useState("128000");
-  const [maxSubmissions, setMaxSubmissions] = useState("");
-  const [startTime, setStartTime] = useState(defaultStartLocal);
-  const [endTime, setEndTime] = useState(defaultEndLocal);
-  const [status, setStatus] = useState<AssignmentStatus>("published");
-  const [plagiarismCheck, setPlagiarismCheck] = useState(false);
+  const [createForm, setCreateForm] = useState<AssignmentCreateValues>(() => ({
+    courseId: "",
+    title: "",
+    description: "",
+    languageId: String(FALLBACK_JUDGE0_LANGUAGES[0].id),
+    maxScore: "100",
+    timeLimit: "2000",
+    memoryLimit: "128000",
+    maxSubmissions: "",
+    startTime: defaultStartLocal(),
+    endTime: defaultEndLocal(),
+    status: "published",
+    plagiarismCheck: false,
+  }));
 
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -201,10 +204,11 @@ export default function AssignmentsPage() {
         }
         if (courseRes) {
           setCourses(courseRes.items);
-          if (initialCourseId) {
-            setCourseId(initialCourseId);
-          } else if (courseRes.items[0]) {
-            setCourseId(String(courseRes.items[0].id));
+          const resolvedCourseId =
+            initialCourseId ||
+            (courseRes.items[0] ? String(courseRes.items[0].id) : "");
+          if (resolvedCourseId) {
+            setCreateForm((prev) => ({ ...prev, courseId: resolvedCourseId }));
           }
         }
         if (Array.isArray(langs) && langs.length > 0) {
@@ -320,13 +324,13 @@ export default function AssignmentsPage() {
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
-    if (!courseId) {
+    if (!createForm.courseId) {
       setError("Vui lòng chọn khóa học cho bài tập.");
       return;
     }
 
     const selectedLang =
-      languages.find((l) => String(l.id) === languageId) ??
+      languages.find((l) => String(l.id) === createForm.languageId) ??
       FALLBACK_JUDGE0_LANGUAGES[0];
 
     setCreating(true);
@@ -335,25 +339,28 @@ export default function AssignmentsPage() {
 
     try {
       const res = await assignmentService.create({
-        course_id: Number(courseId),
-        title: title.trim(),
-        description: description.trim(),
+        course_id: Number(createForm.courseId),
+        title: createForm.title.trim(),
+        description: createForm.description.trim(),
         language_id: selectedLang.id,
         language_name: selectedLang.name,
-        max_score: maxScore ? Number(maxScore) : 100,
-        time_limit: timeLimit ? Number(timeLimit) : 2000,
-        memory_limit: memoryLimit ? Number(memoryLimit) : 128000,
-        max_submissions: maxSubmissions ? Number(maxSubmissions) : null,
-        start_time: toApiDateTime(startTime),
-        end_time: toApiDateTime(endTime),
-        status,
-        plagiarism_check: plagiarismCheck,
+        max_score: createForm.maxScore ? Number(createForm.maxScore) : 100,
+        time_limit: createForm.timeLimit ? Number(createForm.timeLimit) : 2000,
+        memory_limit: createForm.memoryLimit
+          ? Number(createForm.memoryLimit)
+          : 128000,
+        max_submissions: createForm.maxSubmissions
+          ? Number(createForm.maxSubmissions)
+          : null,
+        start_time: toApiDateTime(createForm.startTime),
+        end_time: toApiDateTime(createForm.endTime),
+        status: createForm.status,
+        plagiarism_check: createForm.plagiarismCheck,
       });
       setNotice(
         `${res.message} Mở chi tiết bài tập để thêm bộ Test Case chấm điểm.`
       );
-      setTitle("");
-      setDescription("");
+      setCreateForm((prev) => ({ ...prev, title: "", description: "" }));
       setShowCreate(false);
       setView("active");
       setGroupPage(1);
@@ -447,205 +454,17 @@ export default function AssignmentsPage() {
       {notice ? <AlertBanner tone="success" message={notice} /> : null}
 
       {isStaff && showCreate ? (
-        <Panel>
-          <PanelHeader
-            title="Tạo bài tập lập trình mới"
-            description="Mỗi bài tập gắn cố định một ngôn ngữ lập trình chấm điểm qua Judge0."
-            actions={
-              <button
-                type="button"
-                onClick={() => setShowCreate(false)}
-                aria-label="Đóng biểu mẫu tạo bài tập"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ink-secondary)] hover:bg-[var(--surface-sunken)] hover:text-[var(--ink-primary)] transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" strokeWidth={1.75} />
-              </button>
-            }
-          />
-          <form onSubmit={handleCreate} className="space-y-4 p-5">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                  Khóa học
-                </label>
-                <Select
-                  required
-                  value={courseId}
-                  onChange={(e) => setCourseId(e.target.value)}
-                  className="mt-1.5"
-                >
-                  <option value="">Chọn khóa học...</option>
-                  {courses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      [{c.code}] {c.name} ({c.semester})
-                    </option>
-                  ))}
-                </Select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                  Ngôn ngữ lập trình (Judge0)
-                </label>
-                <Select
-                  required
-                  value={languageId}
-                  onChange={(e) => setLanguageId(e.target.value)}
-                  className="mt-1.5"
-                >
-                  {languages.map((lang) => (
-                    <option key={lang.id} value={lang.id}>
-                      {lang.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                Tiêu đề bài tập
-              </label>
-              <Input
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Tiêu đề bài tập"
-                className="mt-1.5"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                Mô tả đề bài (Input / Output / Ràng buộc)
-              </label>
-              <Textarea
-                required
-                rows={4}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Nội dung đề bài..."
-                className="mt-1.5"
-              />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-4">
-              <div>
-                <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                  Điểm tối đa
-                </label>
-                <Input
-                  type="number"
-                  min={1}
-                  value={maxScore}
-                  onChange={(e) => setMaxScore(e.target.value)}
-                  className="mt-1.5 font-mono tabular-nums"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                  Time limit (ms)
-                </label>
-                <Input
-                  type="number"
-                  min={100}
-                  value={timeLimit}
-                  onChange={(e) => setTimeLimit(e.target.value)}
-                  className="mt-1.5 font-mono tabular-nums"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                  Memory limit (KB)
-                </label>
-                <Input
-                  type="number"
-                  min={1024}
-                  value={memoryLimit}
-                  onChange={(e) => setMemoryLimit(e.target.value)}
-                  className="mt-1.5 font-mono tabular-nums"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                  Lượt nộp tối đa
-                </label>
-                <Input
-                  type="number"
-                  min={1}
-                  value={maxSubmissions}
-                  onChange={(e) => setMaxSubmissions(e.target.value)}
-                  placeholder="Không giới hạn"
-                  className="mt-1.5 font-mono tabular-nums"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                  Bắt đầu mở
-                </label>
-                <Input
-                  type="datetime-local"
-                  required
-                  value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
-                  className="mt-1.5"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                  Hạn nộp (Deadline)
-                </label>
-                <Input
-                  type="datetime-local"
-                  required
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                  className="mt-1.5"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-[var(--ink-primary)]">
-                  Trạng thái
-                </label>
-                <Select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as AssignmentStatus)}
-                  className="mt-1.5"
-                >
-                  <option value="published">Đã phát hành</option>
-                  <option value="draft">Bản nháp</option>
-                  <option value="closed">Đã đóng</option>
-                </Select>
-              </div>
-            </div>
-
-            <label className="flex items-center gap-2 text-sm text-[var(--ink-primary)] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={plagiarismCheck}
-                onChange={(e) => setPlagiarismCheck(e.target.checked)}
-                className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent-solid)]"
-              />
-              <span>Bật kiểm tra tương đồng mã nguồn (plagiarism check)</span>
-            </label>
-
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setShowCreate(false)}
-              >
-                Hủy
-              </Button>
-              <Button type="submit" loading={creating}>
-                Lưu bài tập
-              </Button>
-            </div>
-          </form>
-        </Panel>
+        <AssignmentCreateForm
+          courses={courses}
+          languages={languages}
+          values={createForm}
+          creating={creating}
+          onChange={(patch) =>
+            setCreateForm((prev) => ({ ...prev, ...patch }))
+          }
+          onSubmit={handleCreate}
+          onClose={() => setShowCreate(false)}
+        />
       ) : null}
 
       <Panel>
@@ -774,7 +593,10 @@ export default function AssignmentsPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setCourseId(String(group.course?.id ?? ""));
+                          setCreateForm((prev) => ({
+                            ...prev,
+                            courseId: String(group.course?.id ?? ""),
+                          }));
                           setShowCreate(true);
                           window.scrollTo({ top: 0, behavior: "smooth" });
                         }}
