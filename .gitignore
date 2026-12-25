@@ -30,8 +30,36 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files (ignore all real env files, allow example template)
+.env
+.env.*
+!.env.example
+
+# secrets, keys & certificates
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.jks
+*.keystore
+*secret*
+*credentials*.json
+*service-account*.json
+tai-khoan*.txt
+
+# logs & database dumps
+*.log
+*.sql
+*.sqlite
+*.sqlite3
+
+# os & editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
 
 # vercel
 .vercel
